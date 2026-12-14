@@ -1,6 +1,6 @@
 import * as bcrypt from 'bcryptjs';
-import { createUser, getCurrentUser, login, updateUser } from '../../app/routes/auth/auth.service';
 import prismaMock from '../prisma-mock';
+import { createUser, getCurrentUser, login, updateUser } from '../../app/routes/auth/auth.service';
 
 describe('AuthService', () => {
   describe('createUser', () => {
@@ -198,7 +198,6 @@ describe('AuthService', () => {
       await expect(login(user)).rejects.toThrow(error);
     });
   });
-
   describe('getCurrentUser', () => {
     test('should return a token', async () => {
       // Given
@@ -245,10 +244,56 @@ describe('AuthService', () => {
       };
 
       // When
-      prismaMock.user.update.mockResolvedValue(mockedResponse);
+      prismaMock.user.update.mockResolvedValue(mockedResponse as any);
 
       // Then
       await expect(updateUser(user, user.id)).resolves.toHaveProperty('token');
+    });
+
+    test('should clear bio when null is provided', async () => {
+      // Given
+      const userId = 123;
+
+      prismaMock.user.update.mockResolvedValue({
+        id: userId,
+        username: 'RealWorld',
+        email: 'realworld@me',
+        bio: null,
+        image: null,
+      } as any);
+
+      // When
+      await updateUser({ bio: null }, userId);
+
+      // Then
+      expect(prismaMock.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { bio: null },
+        }),
+      );
+    });
+
+    test('should clear image when null is provided', async () => {
+      // Given
+      const userId = 123;
+
+      prismaMock.user.update.mockResolvedValue({
+        id: userId,
+        username: 'RealWorld',
+        email: 'realworld@me',
+        bio: null,
+        image: null,
+      } as any);
+
+      // When
+      await updateUser({ image: null }, userId);
+
+      // Then
+      expect(prismaMock.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { image: null },
+        }),
+      );
     });
   });
 });
