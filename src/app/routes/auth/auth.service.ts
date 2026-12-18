@@ -1,3 +1,4 @@
+
 import * as bcrypt from 'bcryptjs';
 import { RegisterInput } from './register-input.model';
 import prisma from '../../../prisma/prisma-client';
@@ -164,8 +165,8 @@ export const updateUser = async (userPayload: any, id: number) => {
       ...(email ? { email } : {}),
       ...(username ? { username } : {}),
       ...(password ? { password: hashedPassword } : {}),
-      ...(image ? { image } : {}),
-      ...(bio ? { bio } : {}),
+      ...(image !== undefined ? { image } : {}),
+      ...(bio !== undefined ? { bio } : {}),
     },
     select: {
       id: true,

@@ -1,6 +1,13 @@
 import * as bcrypt from 'bcryptjs';
-import { createUser, getCurrentUser, login, updateUser } from '../../app/routes/auth/auth.service';
 import prismaMock from '../prisma-mock';
+import {
+  createUser,
+  getCurrentUser,
+  login,
+  updateUser,
+} from '../../app/routes/auth/auth.service';
+
+
 
 describe('AuthService', () => {
   describe('createUser', () => {
@@ -225,11 +232,9 @@ describe('AuthService', () => {
 
   describe('updateUser', () => {
     test('should return a token', async () => {
-      // Given
       const user = {
         id: 123,
         username: 'RealWorld',
-        email: 'realworld@me',
         password: '1234',
       };
 
@@ -240,15 +245,117 @@ describe('AuthService', () => {
         password: '1234',
         bio: null,
         image: null,
-        token: '',
         demo: false,
       };
 
-      // When
       prismaMock.user.update.mockResolvedValue(mockedResponse);
 
-      // Then
       await expect(updateUser(user, user.id)).resolves.toHaveProperty('token');
+    });
+
+    test('should clear bio when an empty string is provided', async () => {
+      const user = {
+        bio: '',
+      };
+
+      prismaMock.user.update.mockResolvedValue({
+        id: 123,
+        username: 'RealWorld',
+        email: 'realworld@me',
+        password: '1234',
+        bio: '',
+        image: 'https://example.com/image.png',
+        demo: false,
+      });
+
+      await updateUser(user, 123);
+
+      expect(prismaMock.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            bio: '',
+          }),
+        }),
+      );
+    });
+
+    test('should clear image when an empty string is provided', async () => {
+      const user = {
+        image: '',
+      };
+
+      prismaMock.user.update.mockResolvedValue({
+        id: 123,
+        username: 'RealWorld',
+        email: 'realworld@me',
+        password: '1234',
+        bio: 'Developer',
+        image: '',
+        demo: false,
+      });
+
+      await updateUser(user, 123);
+
+      expect(prismaMock.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            image: '',
+          }),
+        }),
+      );
+    });
+
+    test('should update bio and image when values are provided', async () => {
+      const user = {
+        bio: 'New bio',
+        image: 'https://example.com/new-image.png',
+      };
+
+      prismaMock.user.update.mockResolvedValue({
+        id: 123,
+        username: 'RealWorld',
+        email: 'realworld@me',
+        password: '1234',
+        bio: 'New bio',
+        image: 'https://example.com/new-image.png',
+        demo: false,
+      });
+
+      await updateUser(user, 123);
+
+      expect(prismaMock.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            bio: 'New bio',
+            image: 'https://example.com/new-image.png',
+          }),
+        }),
+      );
+    });
+
+    test('should not update bio and image when they are omitted', async () => {
+      const user = {
+        username: 'UpdatedName',
+      };
+
+      prismaMock.user.update.mockResolvedValue({
+        id: 123,
+        username: 'UpdatedName',
+        email: 'realworld@me',
+        password: '1234',
+        bio: 'Existing bio',
+        image: 'https://example.com/existing-image.png',
+        demo: false,
+      });
+
+      await updateUser(user, 123);
+
+      const updateData = prismaMock.user.update.mock.calls[
+        prismaMock.user.update.mock.calls.length - 1
+      ][0].data;
+
+      expect(updateData).not.toHaveProperty('bio');
+      expect(updateData).not.toHaveProperty('image');
     });
   });
 });
